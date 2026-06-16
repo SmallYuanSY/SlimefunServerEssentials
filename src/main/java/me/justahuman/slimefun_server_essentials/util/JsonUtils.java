@@ -175,11 +175,17 @@ public class JsonUtils {
         if (!slimefunId.isBlank() && !(slimefunItem instanceof VanillaItem) && !(itemStack instanceof ComplexItem)) {
             processed.append(slimefunId);
         } else if (itemStack instanceof ComplexItem || (slimefunItem == null && !itemStack.isSimilar(new ItemStack(itemStack.getType())))) {
-            int index = complexStacks.contains(itemStack) ? complexStacks.indexOf(itemStack) : complexStacks.size();
-            processed.append('?').append(index);
-            if (!complexStacks.contains(itemStack)) {
-                complexStacks.add(itemStack);
+            // Store a plain ItemStack copy. Slimefun's SlimefunItemStack (and ComplexItem) are ItemStack
+            // subclasses; on Paper 1.21 mixing them in equals()/contains() throws ClassCastException when
+            // CraftBukkit casts the operand to CraftItemStack. A base copy keeps comparisons base-vs-base
+            // while preserving the meta needed for serialization.
+            final ItemStack complexStack = new ItemStack(itemStack);
+            int index = complexStacks.indexOf(complexStack);
+            if (index == -1) {
+                index = complexStacks.size();
+                complexStacks.add(complexStack);
             }
+            processed.append('?').append(index);
             complex = true;
         } else {
             processed.append(itemStack.getType().name().toLowerCase());
@@ -239,13 +245,32 @@ public class JsonUtils {
         }
     }
 
+    // NBT-API's asNMSCopy throws on raw Slimefun SlimefunItemStack subclasses (e.g. custom PLAYER_HEADs)
+    // on Paper 1.21.4. A plain ItemStack copy carries the same meta and serializes cleanly, so fall back
+    // to it. Server-native items (the items channel) take the fast path unchanged.
+    public static ReadWriteNBT toNbt(ItemStack itemStack) {
+        try {
+            return NBT.itemStackToNBT(itemStack);
+        } catch (Throwable raw) {
+            // NBT-API's NbtApiException is not an Exception subclass, so catch Throwable. A plain copy
+            // sometimes serializes where the raw Slimefun subclass does not.
+            try {
+                return NBT.itemStackToNBT(new ItemStack(itemStack));
+            } catch (Throwable copy) {
+                // Last resort: serialize just the material so one un-serializable Slimefun item
+                // (NBT-API asNMSCopy quirk on 1.21.4) cannot abort the whole recipe export.
+                return NBT.itemStackToNBT(new ItemStack(itemStack.getType()));
+            }
+        }
+    }
+
     public static JsonObject serializeItem(ItemStack itemStack) {
         if (itemStack == null) {
             itemStack = new ItemStack(Material.AIR);
         }
 
         final JsonObject itemObject = new JsonObject();
-        final ReadWriteNBT itemNBT = NBT.itemStackToNBT(itemStack);
+        final ReadWriteNBT itemNBT = toNbt(itemStack);
         final ReadWriteNBT components = itemNBT.getCompound("components");
 
         itemObject.addProperty("id", itemNBT.getString("id"));
@@ -282,10 +307,32 @@ public class JsonUtils {
         }
     }
 
+    // Cast-safe comparison of two "complex" item lists. On Paper 1.21, ItemStack.equals() (even on a
+    // base copy) routes through CraftBukkit and throws ClassCastException when a Slimefun SlimefunItemStack
+    // is involved. Comparing the NBT-API serialized form instead avoids ItemStack.equals entirely.
+    // Complex lists are almost always empty (most items resolve to id strings), so this rarely serializes.
+    private static boolean complexEquals(List<ItemStack> a, List<ItemStack> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            final ItemStack x = a.get(i);
+            final ItemStack y = b.get(i);
+            if (x == null || y == null) {
+                if (x != y) {
+                    return false;
+                }
+            } else if (!serializeItem(x).equals(serializeItem(y))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static OptimizedRecipe optimizeRecipeInputs(List<RecipeBuilder> recipes, RecipeBuilder recipe1) {
         for (int index = 0; index < recipes.size(); index++) {
             RecipeBuilder recipe2 = recipes.get(index);
-            boolean canMerge = recipe1.getComplex().equals(recipe2.getComplex())
+            boolean canMerge = complexEquals(recipe1.getComplex(), recipe2.getComplex())
                     && recipe1.getInputs().size() == recipe2.getInputs().size()
                     && recipe1.getOutputs().equals(recipe2.getOutputs())
                     && recipe1.getLabels().equals(recipe2.getLabels())

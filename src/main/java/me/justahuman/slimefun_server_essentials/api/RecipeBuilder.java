@@ -196,7 +196,11 @@ public class RecipeBuilder {
     }
 
     public RecipeBuilder complex(List<ItemStack> complex) {
-        this.complex.addAll(complex);
+        // Normalize to plain ItemStack copies (see JsonUtils#process) to avoid Paper 1.21
+        // ClassCastException when ItemStack subclasses are compared via equals()/contains().
+        for (ItemStack stack : complex) {
+            this.complex.add(stack == null ? null : new ItemStack(stack));
+        }
         return this;
     }
 

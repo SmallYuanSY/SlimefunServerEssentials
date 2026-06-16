@@ -24,7 +24,7 @@ public class DataUtils {
         }
 
         final ByteArrayDataOutput output = ByteStreams.newDataOutput();
-        final ReadWriteNBT itemNBT = NBT.itemStackToNBT(itemStack);
+        final ReadWriteNBT itemNBT = JsonUtils.toNbt(itemStack);
         final ReadWriteNBT components = itemNBT.getCompound("components");
 
         output.writeUTF(itemNBT.getString("id"));
