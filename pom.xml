@@ -124,7 +124,7 @@
         <dependency>
             <groupId>org.spigotmc</groupId>
             <artifactId>spigot-api</artifactId>
-            <version>1.20.6-R0.1-SNAPSHOT</version>
+            <version>1.21.4-R0.1-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
 
@@ -149,17 +149,16 @@
             <scope>compile</scope>
         </dependency>
 
+        <!-- Compiles against the exact Slimefun build the target server runs (SlimefunGuguProject fork),
+             vendored under libs/ so reflection field names match at runtime. system scope avoids the
+             shaded jar's embedded POM/transitive mess. For CI/other machines, swap to the norain.city
+             maven coords: com.github.SlimefunGuguProject:Slimefun4 (repo https://maven.norain.city/). -->
         <dependency>
-            <groupId>com.github.Slimefun</groupId>
+            <groupId>com.github.SlimefunGuguProject</groupId>
             <artifactId>Slimefun4</artifactId>
-            <version>82419dca89</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>io.github.baked-libs</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
+            <version>b79ae49</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/libs/Slimefun-b79ae49-Beta.jar</systemPath>
         </dependency>
 
         <dependency>

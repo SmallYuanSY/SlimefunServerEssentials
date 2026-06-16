@@ -216,7 +216,8 @@ public class DefaultCategories {
         });
         event.registerItemExporter(ExpCollector.class, (collector, builder) -> {
             builder.recipe(new RecipeBuilder().input("$:1").output(SlimefunItems.FILLED_FLASK_OF_KNOWLEDGE).sfTicks(1));
-            builder.energy(-collector.getEnergyConsumption());
+            // The Gugu fork dropped ExpCollector#getEnergyConsumption(); read the private static field instead.
+            builder.energy(-ReflectionUtils.getStaticField(ExpCollector.class, "ENERGY_CONSUMPTION", 0));
         });
         event.registerItemExporter(ChargingBench.class, (bench, builder) -> {
             chargingBenchRecipe(bench, builder, SlimefunItems.DURALUMIN_MULTI_TOOL);
