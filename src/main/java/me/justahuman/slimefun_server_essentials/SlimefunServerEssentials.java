@@ -2,6 +2,7 @@ package me.justahuman.slimefun_server_essentials;
 
 import de.tr7zw.nbtapi.NBT;
 import lombok.Getter;
+import me.justahuman.slimefun_server_essentials.channels.BlockQueryChannel;
 import me.justahuman.slimefun_server_essentials.channels.registry.ItemsChannel;
 import me.justahuman.slimefun_server_essentials.channels.LoadingStateChannel;
 import me.justahuman.slimefun_server_essentials.channels.registry.RecipeCategoriesChannel;
@@ -16,6 +17,7 @@ public final class SlimefunServerEssentials extends JavaPlugin {
     private static @Getter SlimefunServerEssentials instance;
 
     private static @Getter LoadingStateChannel loadingStateChannel;
+    private static @Getter BlockQueryChannel blockQueryChannel;
 
     private static @Getter ItemsChannel itemsChannel;
     private static @Getter RecipeCategoriesChannel recipeCategoriesChannel;
@@ -33,6 +35,7 @@ public final class SlimefunServerEssentials extends JavaPlugin {
         instance = this;
 
         loadingStateChannel = new LoadingStateChannel();
+        blockQueryChannel = new BlockQueryChannel();
 
         itemsChannel = new ItemsChannel();
         recipeDisplaysChannel = new RecipeDisplaysChannel();
