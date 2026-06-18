@@ -256,10 +256,33 @@ public class RecipeBuilder {
         return Objects.equals(this.sfTicks, other.sfTicks)
                 && Objects.equals(this.ticks, other.ticks)
                 && Objects.equals(this.energy, other.energy)
-                && Objects.equals(this.complex, other.complex)
+                && complexEquals(this.complex, other.complex)
                 && Objects.equals(this.inputs, other.inputs)
                 && Objects.equals(this.outputs, other.outputs)
                 && Objects.equals(this.labels, other.labels);
+    }
+
+    // Cast-safe comparison of "complex" item lists. On Paper 1.21, ItemStack#equals() can route
+    // through CraftBukkit and throw ClassCastException when an incompatible ItemStack subclass
+    // (e.g. Slimefun's SlimefunItemStack) is involved, the same risk JsonUtils#complexEquals already
+    // guards against for the recipe-merge path. Compare type/amount/meta directly so this never calls
+    // ItemStack#equals() on either operand.
+    private static boolean complexEquals(List<ItemStack> a, List<ItemStack> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            if (!itemEquals(a.get(i), b.get(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean itemEquals(ItemStack a, ItemStack b) {
+        if (a == b) return true;
+        if (a == null || b == null) return false;
+        return a.getType() == b.getType() && a.getAmount() == b.getAmount() && Objects.equals(a.getItemMeta(), b.getItemMeta());
     }
 
     private static void removeWhitespace(List<String> list) {
